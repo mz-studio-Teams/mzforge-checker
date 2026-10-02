@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="機種名を入れるだけで、MZ Forge でアバターとワールドがどれくらい動くかを、実機5台の測定結果から予想します。">
+<meta property="og:title" content="MZ Forge 動作チェッカー">
+<meta property="og:description" content="あなたのスマホでどれくらい動く？ 実機5台で測った結果から予想します。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mz-studio-teams.github.io/mzforge-checker/">
+<meta property="og:image" content="https://mz-studio-teams.github.io/mzforge-checker/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>MZ Forge 動作チェッカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Schibsted+Grotesk:wght@700;800;900&display=swap">
+<style>
+/* layout: the product thumbnail as a page. Teal striped ground, stroked headline, white sticker cards with a hard ink shadow.
+   One fixed look (same as the BOOTH thumbnail), so every color is set explicitly for both host themes. */
+:root {
+  --teal: #0e9e92; --ink: #0b2f2c; --yellow: #ffd84a; --red: #d6332f; --paper: #ffffff; --mist: #e6f4f2; --sub: #4b6b67;
+  --display: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --latin: "Schibsted Grotesk", "Zen Kaku Gothic New", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--teal); }
+body { margin: 0; background: var(--teal); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.7; font-feature-settings: "palt"; position: relative; overflow-x: hidden; }
+body::before { content: ""; position: fixed; inset: 0; background: repeating-linear-gradient(-35deg, rgba(255,255,255,.06) 0 22px, transparent 22px 60px); pointer-events: none; }
+.wm { position: fixed; right: -4vw; bottom: -6vw; font-family: var(--latin); font-weight: 900; font-size: min(48vw, 520px); letter-spacing: -.06em; line-height: 1; color: rgba(0,0,0,.07); pointer-events: none; user-select: none; }
+.wrap { position: relative; max-width: 780px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 56px; display: grid; gap: 28px; }
+
+header { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.pill { background: var(--ink); color: #fff; font-weight: 900; font-size: 14px; letter-spacing: .05em; padding: 6px 16px; border-radius: 99px; font-family: var(--latin); }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.08; letter-spacing: -.01em; display: grid; gap: 6px; }
+h1 .a, h1 .b { paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); white-space: nowrap; }
+h1 .a { color: #fff; font-size: clamp(32px, 9vw, 64px); }
+h1 .b { color: var(--yellow); font-size: clamp(34px, 10vw, 76px); text-shadow: 0 6px 0 var(--ink); }
+.lead { margin: 0; background: var(--paper); border: 4px solid var(--ink); border-radius: 14px; padding: 8px 14px; font-weight: 700; box-shadow: 0 6px 0 var(--ink); max-width: 36em; }
+
+.card { background: var(--paper); border: 5px solid var(--ink); border-radius: 22px; box-shadow: 0 9px 0 var(--ink); padding: 20px; display: grid; gap: 14px; min-width: 0; }
+h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.3; }
+label { font-weight: 900; font-size: 14px; }
+.search { display: grid; gap: 8px; }
+input[type=text], select { width: 100%; font: inherit; font-weight: 700; font-size: 17px; color: var(--ink); background: var(--mist); border: 3px solid var(--ink); border-radius: 14px; padding: 11px 14px; }
+input::placeholder { color: #6a8a86; font-weight: 500; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.sugg { list-style: none; margin: 0; padding: 6px; background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; display: grid; gap: 2px; }
+.sugg button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 700; }
+.sugg button:hover, .sugg button:focus-visible { background: var(--yellow); }
+.sugg .soc { color: var(--sub); font-size: 13px; font-weight: 500; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > div { flex: 1 1 220px; display: grid; gap: 6px; min-width: 0; }
+.hint { font-size: 13px; color: var(--sub); margin: 0; }
+
+.result { position: relative; }
+.result-head { display: flex; gap: 16px; align-items: center; padding-right: 128px; min-height: 104px; }
+.rank { position: absolute; right: 16px; top: 16px; width: 114px; height: 114px; border-radius: 50%; background: var(--yellow); border: 6px solid var(--ink); box-shadow: 0 7px 0 var(--ink); display: grid; place-items: center; transform: rotate(10deg); text-align: center; line-height: 1; }
+.rank b { font-family: var(--display); font-weight: 400; font-size: 46px; display: block; }
+.rank small { font-weight: 900; font-size: 13px; display: block; margin-top: 4px; }
+.rank.g b { color: var(--teal); } .rank.o b { color: var(--ink); } .rank.w b { color: var(--red); }
+.device { display: grid; gap: 4px; min-width: 0; }
+.device b { font-family: var(--display); font-weight: 400; font-size: clamp(21px, 5vw, 28px); line-height: 1.25; }
+.device span { color: var(--sub); font-size: 13px; font-weight: 700; }
+.tag { display: inline-block; font-family: var(--body); font-size: 12px; font-weight: 900; padding: 2px 10px; border-radius: 99px; margin-left: 8px; vertical-align: 4px; color: #fff; }
+.tag.m { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); } .tag.p { background: var(--ink); }
+.verdict { margin: 0; font-weight: 700; background: var(--mist); border-radius: 14px; padding: 10px 14px; }
+.tbl { display: grid; gap: 14px; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; }
+.item .name { font-weight: 900; font-size: 16px; }
+.item .size { color: var(--sub); font-size: 12.5px; grid-column: 1; }
+.item .fps { font-family: var(--latin); font-weight: 900; font-size: 24px; font-variant-numeric: tabular-nums; grid-row: 1; grid-column: 2; text-align: right; letter-spacing: -.02em; }
+.item .fps small { font-size: 13px; margin-left: 3px; }
+.item .time { font-size: 12.5px; color: var(--sub); grid-column: 2; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.meter { grid-column: 1 / -1; height: 16px; margin-top: 6px; background: var(--mist); border: 3px solid var(--ink); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--teal); border-right: 3px solid var(--ink); transition: width .5s cubic-bezier(.2,.9,.3,1.2); }
+.meter i.o { background: var(--yellow); } .meter i.w { background: var(--red); }
+.warn { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--yellow); border: 3px solid var(--ink); font-weight: 700; font-size: 14px; }
+
+.scroll { overflow-x: auto; border: 3px solid var(--ink); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13.5px; }
+th, td { padding: 9px 10px; border-bottom: 2px solid var(--mist); text-align: left; white-space: nowrap; }
+thead th { background: var(--ink); color: #fff; font-weight: 900; font-size: 12.5px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.n { font-family: var(--latin); font-weight: 800; font-size: 15px; }
+td .hint { font-family: var(--body); font-weight: 700; font-size: 11.5px; }
+td:first-child { font-weight: 900; }
+tbody tr:last-child td { border-bottom: 0; }
+ul.notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+ul.notes li::marker { color: var(--teal); }
+.chips { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.chip { background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 17px; padding: 12px 24px; border-radius: 16px; border: 5px solid var(--ink); box-shadow: 0 7px 0 var(--ink); text-decoration: none; white-space: nowrap; }
+.chip:hover { background: #fff; }
+footer { color: #fff; font-size: 13px; text-align: center; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+@media (max-width: 480px) {
+  .rank { width: 88px; height: 88px; right: 12px; top: 14px; } .rank b { font-size: 38px; }
+  .result-head { padding-right: 96px; min-height: 92px; }
+  h1 .a, h1 .b { -webkit-text-stroke-width: 6px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wm" aria-hidden="true">MZ</div>
+<div class="wrap">
+  <header>
+    <div class="pill">MZ Forge ／ Android</div>
+    <h1><span class="a">あなたのスマホで</span><span class="b">どれくらい動く？</span></h1>
+    <p class="lead">機種名を入れるだけ。実際に 5 台で測った結果から、アバターとワールドの動きを予想します。</p>
+  </header>
+
+  <section class="card" aria-labelledby="q">
+    <div class="search">
+      <label id="q" for="model">お使いのスマホ</label>
+      <input type="text" id="model" placeholder="例：Galaxy A54、Pixel 8a、AQUOS sense8" autocomplete="off">
+      <ul class="sugg" id="sugg" hidden></ul>
+    </div>
+    <div class="row">
+      <div>
+        <label for="soc">見つからないときは、チップ（SoC）から</label>
+        <select id="soc"></select>
+      </div>
+      <div>
+        <label for="ram">メモリ（RAM）</label>
+        <select id="ram">
+          <option value="3">3GB 以下</option>
+          <option value="4" selected>4GB</option>
+          <option value="6">6GB</option>
+          <option value="8">8GB</option>
+          <option value="12">12GB 以上</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint">チップとメモリは「設定 → デバイス情報（端末情報）」や、機種名で検索すると分かります。</p>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <div class="rank g" id="rank"><div><b id="rankmark">◎</b><small id="rankword">快適</small></div></div>
+    <div class="result-head">
+      <div class="device"><b id="dname"></b><span id="dsoc"></span></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <div class="tbl" id="tbl"></div>
+    <p class="warn" id="warn" hidden></p>
+    <p class="hint" id="howread"></p>
+  </section>
+
+  <section class="card">
+    <h2>実際に測った 5 台</h2>
+    <p class="hint">BOOTH で販売されている実際のアバター・ワールドの ZIP を、スマホに保存してから MZ Forge で開いて測りました。上の数字はなめらかさ（fps）、下は開いてから表示されるまでの時間です。</p>
+    <div class="scroll"><table id="measured"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>予想のしかた</h2>
+    <ul class="notes">
+      <li>上の 5 台の実測値を基準に、チップの性能（描画と処理の速さ）から計算しています。5 台以外は予想です。</li>
+      <li>fps は画面の上限（60／90／120Hz）までです。同じチップでも、機種や温度、空き容量で前後します。</li>
+      <li>メモリ 4GB のスマホは、仮想メモリ（RAM Plus など）がオンの状態で確認しています。</li>
+      <li>動きが重いときは、アプリの「設定 → 表示」で画質を「標準」や「超軽量」にすると軽くなります。</li>
+      <li>アプリの中の「動作テスト」でも、お使いのスマホで実際に測れます。</li>
+    </ul>
+  </section>
+
+  <div class="chips">
+    <a class="chip" href="https://raishop0.booth.pm/items/8900684" target="_blank" rel="noopener">体験版は無料！ BOOTH へ</a>
+  </div>
+  <footer>MZ Forge（Android 専用）</footer>
+</div>
+
+<script>
+// test data (polygons / ZIP size) and how the open time of each compares to the 1 GB world
+const ASSETS = [
+  { id: 'aS', name: 'アバター小', size: 'ポリゴン 約3万／ZIP 91MB', k: 0.11, t: 0.055 },
+  { id: 'aM', name: 'アバター中', size: 'ポリゴン 約6.5万／ZIP 107MB', k: 0.055, t: 0.06 },
+  { id: 'aL', name: 'アバター大', size: 'ポリゴン 約20.8万／ZIP 184MB', k: 0.04, t: 0.095 },
+  { id: 'wS', name: 'ワールド軽', size: 'ポリゴン 約3.7万／ZIP 252MB', k: 0.12, t: 0.11 },
+  { id: 'wM', name: 'ワールド中', size: 'ポリゴン 約37万／ZIP 325MB', k: 0.12, t: 0.18 },
+  { id: 'wL', name: 'ワールド重', size: 'ポリゴン 約115万／オブジェクト 約7000／ZIP 1012MB', k: null, t: 1 },
+];
+// g = drawing speed, c = processing speed (relative scores)
+const SOC = {
+  'Snapdragon 8 Elite Gen 5': [30000, 3800], 'Snapdragon 8 Elite': [25000, 3000], 'Snapdragon 8 Gen 3': [17000, 2200],
+  'Snapdragon 8s Gen 4': [18000, 2050], 'Snapdragon 8s Gen 3': [13000, 1900], 'Snapdragon 8 Gen 2': [12500, 2000],
+  'Snapdragon 8+ Gen 1': [10500, 1700], 'Snapdragon 8 Gen 1': [9500, 1600], 'Snapdragon 888': [5700, 1400],
+  'Snapdragon 870': [4600, 1350], 'Snapdragon 865': [4300, 1300], 'Snapdragon 7+ Gen 3': [12000, 1950],
+  'Snapdragon 7+ Gen 2': [9000, 1700], 'Snapdragon 7 Gen 3': [3300, 1150], 'Snapdragon 7s Gen 3': [3200, 1150],
+  'Snapdragon 7s Gen 2': [2900, 1000], 'Snapdragon 778G': [4400, 1100], 'Snapdragon 750G': [1650, 900],
+  'Snapdragon 6 Gen 1': [2500, 950], 'Snapdragon 695': [1200, 900], 'Snapdragon 4 Gen 2': [850, 900],
+  'Snapdragon 480': [650, 620],
+  'Google Tensor G5': [9000, 2300], 'Google Tensor G4': [8200, 1900], 'Google Tensor G3': [7800, 1700],
+  'Google Tensor G2': [6800, 1050], 'Google Tensor': [6000, 1000],
+  'Dimensity 9400': [24000, 2750], 'Dimensity 9300': [17500, 2200], 'Dimensity 9200+': [12500, 1500],
+  'Dimensity 8300': [9800, 1400], 'Dimensity 8200': [8500, 1150], 'Dimensity 8020': [4900, 1000],
+  'Dimensity 7300': [3500, 1050], 'Dimensity 7200': [3300, 1100], 'Dimensity 7050': [2400, 950],
+  'Dimensity 7025': [1250, 750], 'Dimensity 6100+': [1100, 750], 'Dimensity 6020': [1050, 700],
+  'Dimensity 720': [1250, 520], 'Dimensity 700': [1100, 520],
+  'Helio G99': [1200, 720], 'Helio G85／G81': [550, 400], 'Helio G35／G37／P35': [250, 180],
+  'Exynos 2400': [14000, 2100], 'Exynos 1580': [6000, 1300], 'Exynos 1480': [4500, 1150],
+  'Exynos 1380': [3000, 1000], 'Exynos 1280': [2200, 900],
+};
+// name, other names (model numbers), SoC, screen Hz, RAM GB, measured results (fps / seconds)
+const PHONES = [
+  ['Galaxy S26 Ultra', 'SM-S948Q', 'Snapdragon 8 Elite Gen 5', 120, 12, { aS: [120, 1.6], aM: [120, 1.6], aL: [120, 2.6], wS: [120, 2.7], wM: [120, 4.4], wL: [97, 24] }],
+  ['Galaxy S23 Ultra', 'SCG20', 'Snapdragon 8 Gen 2', 120, 12, { aS: [120, 3.5], aM: [120, 2.6], aL: [120, 4.3], wS: [119, 4], wM: [120, 7.1], wL: [51, 41] }],
+  ['Galaxy A25 5G', 'SC-53F', 'Dimensity 6100+', 60, 4, { aS: [60, 6.8], aM: [58, 8], aL: [60, 13.9], wS: [60, 18], wM: [60, 25], wL: [15, 128] }],
+  ['Galaxy A32 5G', 'SCG08', 'Dimensity 720', 60, 4, { aS: [59, 8.3], aM: [58, 9.9], aL: [51, 15.9], wS: [60, 18.2], wM: [60, 30], wL: [10, 184] }],
+  ['Redmi 12 5G', 'XIG03', 'Snapdragon 4 Gen 2', 90, 4, { aS: [90, 4.3], aM: [45, 5.3], aL: [29, 8.4], wS: [90, 6.9], wM: [90, 12], wL: [9, 119] }],
+  ['Galaxy S25 Ultra', '', 'Snapdragon 8 Elite', 120, 12],
+  ['Galaxy S25', '', 'Snapdragon 8 Elite', 120, 12],
+  ['Galaxy S24 Ultra', '', 'Snapdragon 8 Gen 3', 120, 12],
+  ['Galaxy S24', '', 'Snapdragon 8 Gen 3', 120, 8],
+  ['Galaxy S24 FE', '', 'Exynos 2400', 120, 8],
+  ['Galaxy S23', '', 'Snapdragon 8 Gen 2', 120, 8],
+  ['Galaxy S23 FE', '', 'Snapdragon 8 Gen 1', 120, 8],
+  ['Galaxy S22 Ultra', '', 'Snapdragon 8 Gen 1', 120, 12],
+  ['Galaxy S22', '', 'Snapdragon 8 Gen 1', 120, 8],
+  ['Galaxy S21 5G', '', 'Snapdragon 888', 120, 8],
+  ['Galaxy Z Fold6', '', 'Snapdragon 8 Gen 3', 120, 12],
+  ['Galaxy Z Flip6', '', 'Snapdragon 8 Gen 3', 120, 12],
+  ['Galaxy Z Fold5', '', 'Snapdragon 8 Gen 2', 120, 12],
+  ['Galaxy Z Flip5', '', 'Snapdragon 8 Gen 2', 120, 8],
+  ['Galaxy A55 5G', '', 'Exynos 1480', 120, 8],
+  ['Galaxy A54 5G', '', 'Exynos 1380', 120, 8],
+  ['Galaxy A53 5G', '', 'Exynos 1280', 120, 6],
+  ['Galaxy A52 5G', '', 'Snapdragon 750G', 120, 6],
+  ['Galaxy A23 5G', '', 'Dimensity 700', 60, 4],
+  ['Galaxy A22 5G', '', 'Dimensity 700', 60, 4],
+  ['Galaxy A21', '', 'Helio G35／G37／P35', 60, 3],
+  ['Pixel 10 Pro', '', 'Google Tensor G5', 120, 16],
+  ['Pixel 10', '', 'Google Tensor G5', 120, 12],
+  ['Pixel 9 Pro', '', 'Google Tensor G4', 120, 16],
+  ['Pixel 9', '', 'Google Tensor G4', 120, 12],
+  ['Pixel 9a', '', 'Google Tensor G4', 120, 8],
+  ['Pixel 8 Pro', '', 'Google Tensor G3', 120, 12],
+  ['Pixel 8', '', 'Google Tensor G3', 120, 8],
+  ['Pixel 8a', '', 'Google Tensor G3', 120, 8],
+  ['Pixel 7 Pro', '', 'Google Tensor G2', 120, 12],
+  ['Pixel 7', '', 'Google Tensor G2', 90, 8],
+  ['Pixel 7a', '', 'Google Tensor G2', 90, 8],
+  ['Pixel 6 Pro', '', 'Google Tensor', 120, 12],
+  ['Pixel 6', '', 'Google Tensor', 90, 8],
+  ['Pixel 6a', '', 'Google Tensor', 60, 6],
+  ['Xperia 1 VII', '', 'Snapdragon 8 Elite', 120, 12],
+  ['Xperia 1 VI', '', 'Snapdragon 8 Gen 3', 120, 12],
+  ['Xperia 1 V', '', 'Snapdragon 8 Gen 2', 120, 12],
+  ['Xperia 1 IV', '', 'Snapdragon 8 Gen 1', 120, 12],
+  ['Xperia 5 V', '', 'Snapdragon 8 Gen 2', 120, 8],
+  ['Xperia 10 VI', '', 'Snapdragon 6 Gen 1', 60, 8],
+  ['Xperia 10 V', '', 'Snapdragon 695', 60, 6],
+  ['Xperia 10 IV', '', 'Snapdragon 695', 60, 6],
+  ['AQUOS R9', '', 'Snapdragon 7+ Gen 2', 120, 12],
+  ['AQUOS R8 pro', '', 'Snapdragon 8 Gen 2', 120, 12],
+  ['AQUOS R8', '', 'Snapdragon 8 Gen 2', 120, 8],
+  ['AQUOS sense9', '', 'Snapdragon 7s Gen 2', 120, 6],
+  ['AQUOS sense8', '', 'Snapdragon 6 Gen 1', 90, 6],
+  ['AQUOS sense7', '', 'Snapdragon 695', 60, 6],
+  ['AQUOS wish3', '', 'Dimensity 700', 60, 4],
+  ['AQUOS wish2', '', 'Snapdragon 695', 60, 4],
+  ['Redmi Note 14 Pro 5G', '', 'Dimensity 7300', 120, 8],
+  ['Redmi Note 13 Pro+ 5G', '', 'Dimensity 7200', 120, 8],
+  ['Redmi Note 13 Pro 5G', '', 'Snapdragon 7s Gen 2', 120, 8],
+  ['Redmi Note 11 Pro 5G', '', 'Snapdragon 695', 120, 6],
+  ['Redmi Note 10 JE', '', 'Snapdragon 480', 60, 4],
+  ['Redmi 14C', '', 'Helio G85／G81', 90, 4],
+  ['Redmi 12C', '', 'Helio G85／G81', 60, 4],
+  ['Xiaomi 14T Pro', '', 'Dimensity 9300', 120, 12],
+  ['Xiaomi 14T', '', 'Dimensity 8300', 120, 12],
+  ['Xiaomi 13T Pro', '', 'Dimensity 9200+', 120, 12],
+  ['Xiaomi 13T', '', 'Dimensity 8200', 120, 8],
+  ['POCO F7', '', 'Snapdragon 8s Gen 4', 120, 12],
+  ['POCO F6 Pro', '', 'Snapdragon 8 Gen 2', 120, 12],
+  ['POCO F6', '', 'Snapdragon 8s Gen 3', 120, 8],
+  ['POCO X6 Pro', '', 'Dimensity 8300', 120, 8],
+  ['OPPO Reno13 A', '', 'Snapdragon 6 Gen 1', 120, 8],
+  ['OPPO Reno11 A', '', 'Dimensity 7050', 120, 8],
+  ['OPPO Reno10 Pro 5G', '', 'Snapdragon 778G', 120, 8],
+  ['OPPO Reno9 A', '', 'Snapdragon 695', 90, 8],
+  ['OPPO Reno7 A', '', 'Snapdragon 695', 90, 6],
+  ['OPPO A79 5G', '', 'Dimensity 6020', 90, 4],
+  ['OPPO A55s 5G', '', 'Snapdragon 480', 60, 4],
+  ['moto g64 5G', '', 'Dimensity 7025', 120, 8],
+  ['moto g53j 5G', '', 'Snapdragon 480', 120, 4],
+  ['moto g24', '', 'Helio G85／G81', 90, 4],
+  ['motorola edge 50 pro', '', 'Snapdragon 7 Gen 3', 120, 12],
+  ['motorola edge 40', '', 'Dimensity 8020', 120, 8],
+  ['Nothing Phone (3a)', '', 'Snapdragon 7s Gen 3', 120, 8],
+  ['Nothing Phone (2a)', '', 'Dimensity 7200', 120, 8],
+  ['arrows We2 Plus', '', 'Snapdragon 7s Gen 2', 120, 8],
+  ['arrows We2', '', 'Dimensity 7025', 60, 4],
+  ['arrows We', '', 'Snapdragon 480', 60, 4],
+  ['Rakuten Hand 5G', '', 'Snapdragon 480', 60, 4],
+].map(([name, alias, soc, hz, ram, measured]) => ({ name, alias, soc, hz, ram, measured }));
+
+const $ = (id) => document.getElementById(id);
+const norm = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s\-_()（）]/g, '').replace(/galaxy|xperia|aquos|pixel|redmi|xiaomi|oppo|motorola|moto|arrows|poco|nothingphone/g, (m) => m + '|');
+const plain = (s) => s.normalize('NFKC').toLowerCase().replace(/[\s\-_()（）|]/g, '');
+
+// prediction from the drawing / processing scores, calibrated on the five phones above
+function predict(soc, hz, ram) {
+  const [g, c] = SOC[soc];
+  const heavy = 24 * 3800 / c;                        // seconds to open the 1 GB world
+  return ASSETS.map((a) => {
+    let fps = a.k ? a.k * g : 0.108 * Math.pow(g, 0.66);
+    fps = Math.min(hz, fps);
+    let sec = a.t * heavy;
+    if (ram < 4 && a.id.startsWith('w')) sec *= 1.5;
+    return { id: a.id, fps: Math.round(fps), sec };
+  });
+}
+
+function rankOf(rows, ram) {
+  const f = Object.fromEntries(rows.map((r) => [r.id, r.fps]));
+  if (ram < 4) return f.aM >= 30 ? 'o' : 'w';
+  if (f.wL >= 30 && f.aL >= 55) return 'g';
+  if (f.aL >= 25 && f.wM >= 30) return 'o';
+  return 'w';
+}
+
+const fmtSec = (s) => s < 10 ? `${s.toFixed(1)} 秒` : s < 90 ? `${Math.round(s)} 秒` : `約 ${Math.round(s / 60)} 分`;
+
+function show(sel) {
+  const { name, soc, hz, ram, measured } = sel;
+  const rows = measured ? ASSETS.map((a) => ({ id: a.id, fps: measured[a.id][0], sec: measured[a.id][1] })) : predict(soc, hz, ram);
+  const r = rankOf(rows, ram);
+  $('rankmark').textContent = { g: '◎', o: '○', w: '△' }[r];
+  $('rankword').textContent = { g: '快適', o: '使える', w: 'ちょっと重い' }[r];
+  $('rank').className = 'rank ' + r;
+  $('dname').innerHTML = '';
+  $('dname').append(name);
+  const tag = document.createElement('span');
+  tag.className = 'tag ' + (measured ? 'm' : 'p');
+  tag.textContent = measured ? '実測' : '予想';
+  $('dname').append(tag);
+  $('dsoc').textContent = `${soc}／メモリ ${ram >= 12 ? '12GB 以上' : ram <= 3 ? '3GB 以下' : ram + 'GB'}／画面 ${hz}Hz`;
+  $('verdict').textContent = {
+    g: '快適です。重いアバターも、1GB 級のワールドもなめらかに動きます。',
+    o: '使えます。アバターの改変と、300MB 級までのワールドは快適です。1GB 級のワールドも開けますが、動きはカクカクします。',
+    w: '動きますが、重いデータは厳しめです。画質を「超軽量」にして、小さめのアバターから使うのがおすすめです。',
+  }[r];
+  const tbl = $('tbl'); tbl.innerHTML = '';
+  for (const a of ASSETS) {
+    const v = rows.find((x) => x.id === a.id);
+    const cls = v.fps >= 45 ? '' : v.fps >= 20 ? 'o' : 'w';
+    const el = document.createElement('div'); el.className = 'item';
+    el.innerHTML = `<span class="name"></span><span class="fps"></span><span class="size"></span><span class="time"></span><div class="meter"><i class="${cls}"></i></div>`;
+    el.querySelector('.name').textContent = a.name;
+    el.querySelector('.size').textContent = a.size;
+    el.querySelector('.fps').innerHTML = `${v.fps}<small>fps</small>`;
+    el.querySelector('.time').textContent = `開くまで ${fmtSec(v.sec)}`;
+    el.querySelector('i').style.width = Math.min(100, v.fps / 120 * 100) + '%';
+    tbl.append(el);
+  }
+  const w = [];
+  if (ram <= 3) w.push('メモリ 3GB 以下のスマホは確認していません。大きなワールドは開けないことがあります。');
+  else if (ram === 4) w.push('メモリ 4GB のスマホは、仮想メモリ（RAM Plus など）をオンにしておくと安心です。');
+  $('warn').hidden = !w.length; $('warn').textContent = w.join(' ');
+  $('howread').textContent = measured ? 'この機種は実際に測った値です。' : '実測した 5 台の値をもとにした予想です。バーは 120fps を右端として表しています。';
+}
+
+// suggestions
+const input = $('model'), sugg = $('sugg');
+function search(q) {
+  const k = plain(q);
+  if (!k) return [];
+  if (/iphone|ipad|ios/.test(k)) return 'ios';
+  return PHONES.map((p) => {
+    const n = plain(p.name), al = p.alias.split(' ').filter(Boolean).map(plain);
+    let s = 0;
+    if (n === k || al.includes(k)) s = 100;
+    else if (n.startsWith(k)) s = 80;
+    else if (n.includes(k) || al.some((x) => x.includes(k))) s = 60;
+    else if (k.length >= 3 && plain(p.name.replace(/^(Galaxy|Xperia|AQUOS|Pixel|OPPO|Xiaomi|Redmi|motorola|moto|arrows|POCO)\s*/i, '')).startsWith(k)) s = 50;
+    return { p, s: s ? s - n.length / 100 : 0 };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.p);
+}
+function renderSugg() {
+  const res = search(input.value);
+  sugg.innerHTML = '';
+  if (res === 'ios') {
+    const li = document.createElement('li'); li.className = 'hint'; li.style.padding = '8px 10px';
+    li.textContent = 'MZ Forge は Android 専用です。iPhone では使えません。'; sugg.append(li); sugg.hidden = false; return;
+  }
+  if (!res.length) {
+    if (input.value.trim()) {
+      const li = document.createElement('li'); li.className = 'hint'; li.style.padding = '8px 10px';
+      li.textContent = '見つかりませんでした。下の「チップ（SoC）」から選んでください。'; sugg.append(li); sugg.hidden = false;
+    } else sugg.hidden = true;
+    return;
+  }
+  for (const p of res) {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    const n = document.createElement('span'); n.textContent = p.name + (p.measured ? '（実測）' : '');
+    const s = document.createElement('span'); s.className = 'soc'; s.textContent = p.soc;
+    b.append(n, s); b.addEventListener('click', () => choose(p));
+    li.append(b); sugg.append(li);
+  }
+  sugg.hidden = false;
+}
+function choose(p) {
+  input.value = p.name; sugg.hidden = true;
+  $('soc').value = p.soc; $('ram').value = String(p.ram);
+  current = { ...p };
+  show(current);
+}
+input.addEventListener('input', renderSugg);
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { const r = search(input.value); if (Array.isArray(r) && r[0]) choose(r[0]); }
+  if (e.key === 'Escape') sugg.hidden = true;
+});
+
+// SoC and RAM pickers
+const socSel = $('soc');
+for (const k of Object.keys(SOC)) { const o = document.createElement('option'); o.value = k; o.textContent = k; socSel.append(o); }
+let current = null;
+socSel.addEventListener('change', () => {
+  input.value = ''; sugg.hidden = true;
+  const ram = +$('ram').value;
+  current = { name: socSel.value + ' のスマホ', soc: socSel.value, hz: 60, ram, measured: null };
+  show(current);
+});
+$('ram').addEventListener('change', () => {
+  if (!current) return;
+  current = { ...current, ram: +$('ram').value, measured: +$('ram').value === current.ram ? current.measured : null };
+  show(current);
+});
+
+// measured table
+(function () {
+  const t = $('measured');
+  const m = PHONES.filter((p) => p.measured);
+  let h = '<thead><tr><th>機種</th>' + ASSETS.map((a) => `<th class="n">${a.name}</th>`).join('') + '</tr></thead><tbody>';
+  for (const p of m) {
+    h += `<tr><td>${p.name}<br><span class="hint">${p.soc}／${p.ram}GB</span></td>` + ASSETS.map((a) => `<td class="n">${p.measured[a.id][0]}fps<br><span class="hint">${fmtSec(p.measured[a.id][1])}</span></td>`).join('') + '</tr>';
+  }
+  t.innerHTML = h + '</tbody>';
+})();
+
+// example on load: a measured mid-range phone
+choose(PHONES.find((p) => p.name === 'Galaxy A25 5G'));
+input.value = '';
+</script>
+</body>
+</html>
